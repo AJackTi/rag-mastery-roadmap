@@ -469,7 +469,7 @@ ollama pull nomic-embed-text && ollama pull qwen2.5:3b
      .venv/bin/python -m production_rag ask "<câu hỏi ngoài phạm vi>"
      tail -n 1 traces/rag_traces.jsonl | python3 -c 'import json,sys; print(json.load(sys.stdin)["metadata"]["refused"])'
      ```
-     Kết quả mong đợi là `True`: prompt yêu cầu model trả `NOT_FOUND` khi ngữ cảnh không có đáp án, và pipeline đổi thành câu từ chối. Vẫn nên đọc câu trả lời, vì model nhỏ có thể không làm theo và kèm một citation không liên quan, khi đó `refused` là `False`. Đừng thử bước này với `RAG_PROVIDER=fake`, vì chế độ đó luôn trích chunk đứng đầu chứ không biết từ chối.
+     Kết quả mong đợi là `True`: prompt yêu cầu model trả `NOT_FOUND` khi ngữ cảnh không có đáp án, và pipeline đổi thành câu từ chối. Vẫn nên đọc câu trả lời, vì model nhỏ có thể không làm theo và kèm một citation không liên quan, khi đó `refused` là `False`. Đừng thử bước này với `RAG_PROVIDER=fake`: chế độ đó chỉ từ chối khi chunk tìm được có quá ít từ khóa của câu hỏi, chứ không hiểu nội dung.
   5. Tinh chỉnh chunking & prompt theo **Bảng Debug Chương 7** cho đến khi đạt mục tiêu: **Hit@1 ≥ 0.85, Context Recall ≥ 0.85, Faithfulness ≥ 0.85 trên 8 câu trong phạm vi, và cả 2 câu ngoài phạm vi đều bị từ chối**.
 
 ---
