@@ -287,6 +287,16 @@ Làm RAG tiếng Việt có **4 cái bẫy đặc trưng** khiến hệ thống 
 4. **System Prompt tiếng Việt chống ảo giác & ép trích dẫn chuẩn:**
    - Viết chỉ thị bằng đúng ngôn ngữ trả lời (tiếng Việt), nêu rõ: **chỉ dùng dữ kiện trong Ngữ cảnh**, **không suy diễn thêm**, **mọi ý chính phải gắn đúng mã trích dẫn nguyên văn `[chunk_id]`**, và **trả lời đúng một câu từ chối chuẩn nếu Ngữ cảnh không đủ thông tin**.
 
+5. **Case Study thực đo trên Mac M1 Pro (`production-rag-example`, `data/docs_vi` + `data/eval_set_vi.json`, `bge-m3` + `qwen2.5:3b` + `--llm-judge`):**
+   - Thử nghiệm thực tế chứng minh sức mạnh của **Span Trace + Prompt Engineering + Reranking**:
+     - Ban đầu, dù retrieval tiếng Việt đã đạt **Hit@1 = 100%, MRR = 1.000, Context Recall = 0.9912**, nhưng `Faithfulness` chỉ đạt `0.3333` và `Answer Relevancy` đạt `0.3000`.
+     - Kiểm tra `traces/rag_traces.jsonl` phát hiện ngay nguyên nhân gốc: **`9/14` lượt bị `guardrail_output` từ chối nhầm** do `system_prompt` cũ ghi cứng miền `"clinical operations"` và chưa nhấn mạnh giữ nguyên ngoặc `[chunk_id]` theo ngôn ngữ câu hỏi.
+     - Sau khi sửa đúng 4 dòng `system_prompt` (trung lập miền + trả lời cùng ngôn ngữ + trích dẫn `[chunk_id]` nguyên văn), chạy lại trên chính `bge-m3` + `qwen2.5:3b`:
+       - Tỷ lệ từ chối nhầm giảm mạnh từ **`9/14` (64.3%) → `1/13` (7.7%)**.
+       - **Faithfulness (`--llm-judge`)** tăng vọt từ `0.3333` → **`0.8333`** (`+0.5000`; riêng Stage-2 Rerank cộng thêm `+0.1500` so với Stage-1 `0.6833`).
+       - **Answer Relevancy (`--llm-judge`)** tăng vọt từ `0.3000` → **`0.8667`** (`+0.5667`; riêng Stage-2 Rerank cộng thêm `+0.1334` so với Stage-1 `0.7333`).
+       - Guardrail tiếng Việt lọc sạch 100% dòng bẫy indirect prompt injection trong `thong_bao_doi_tac.md` trước khi tới Reranker và che sạch số `CCCD` trong trace.
+
 ---
 
 ## 8. Chương 7 — Cẩm nang Debug RAG Production (10 lỗi kinh điển)
