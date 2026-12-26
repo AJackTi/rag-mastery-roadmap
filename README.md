@@ -75,3 +75,7 @@ Measured locally on **Apple M1 Pro (10-core, 16 GB unified memory)** running `ol
 2. **Week 2 — Visual, Workspace & Streaming Engines:** Run **#3 Flowise**, **#4 AnythingLLM**, and **#5 Pathway** (remember on 16 GB RAM: run only **one** Docker stack at a time via `make down` before `make up`).
 3. **Week 3 — Privacy, Enterprise & Complex PDFs:** Run **#6 PrivateGPT**, **#7 Dify** (via Dify Cloud free sandbox or self-hosted Docker), and explore **#8 RAGFlow** on multi-table PDFs.
 4. **Week 4 — Production Hardening:** Run **#9 Production RAG** (`production-rag-example`), plug in your own documents, benchmark Stage-1 vs Stage-2 Reranking across all 4 RAGAS-style metrics, and inspect your JSONL/Langfuse latency traces.
+
+## License
+
+[MIT](LICENSE)
