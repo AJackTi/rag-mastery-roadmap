@@ -1,4 +1,4 @@
-> 🌐 **Language:** **English** | [Tiếng Việt](README.vi.md)
+> 🌐 **Language:** **English** | [Tiếng Việt](README.vi.md) | 📖 [7-Day Vietnamese RAG Handbook (A–Z)](docs/RAG_HANDBOOK.vi.md)
 
 # RAG Mastery Roadmap — 9 Standalone Hands-on Repositories
 

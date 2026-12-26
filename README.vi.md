@@ -2,6 +2,8 @@
 
 # Lộ Trình Làm Chủ RAG — 9 Repo Thực Chiến Độc Lập (`rag-mastery-roadmap`)
 
+> 📖 **Mới bắt đầu hoặc muốn nắm trọn RAG trong 1 tuần?** Đọc ngay **[Sổ Tay Toàn Diện Về RAG Tiếng Việt (7 Ngày từ A–Z)](docs/RAG_HANDBOOK.vi.md)** — tổng hợp đầy đủ 6 paper kinh điển (RAG Survey, Lost in the Middle, Contextual Retrieval, CRAG, Self-RAG, RAGAS, GraphRAG), công thức BM25/RRF, mẹo tối ưu riêng cho **tiếng Việt**, bảng debug 10 lỗi production và bài tập thực chiến từng ngày!
+
 Bộ giáo trình thực hành **Retrieval-Augmented Generation (RAG)** toàn diện gồm **9 repository hoàn toàn độc lập**, sắp xếp từ nền tảng code-first siêu nhẹ (~300 MB RAM) đến nền tảng visual low-code, streaming real-time, air-gapped bảo mật nội bộ, LLMOps doanh nghiệp và kỹ thuật production (Reranking, RAGAS Evaluation, Tracing, Guardrails).
 
 Mỗi repo đều có:
