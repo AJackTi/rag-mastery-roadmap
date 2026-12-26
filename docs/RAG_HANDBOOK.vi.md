@@ -2,7 +2,7 @@
 
 # Sổ Tay Toàn Diện Về RAG (Retrieval-Augmented Generation) — Từ Nền Tảng Đến Production Trong 7 Ngày
 
-> **Mục tiêu của cuốn sổ tay này:** Tổng hợp có hệ thống toàn bộ kiến thức cốt lõi từ **6 paper & tài liệu kỹ thuật nền tảng nhất thế giới về RAG** kết hợp kinh nghiệm thực chiến cho **tiếng Việt**, ánh xạ trực tiếp **1–1** vào **9 repository thực hành độc lập** của bộ giáo trình để bạn nắm chắc từ lý thuyết, toán học, kiến trúc, đánh giá định lượng, bảo mật đến debug production trong **1 tuần (2–3 giờ/ngày)**.
+> **Mục tiêu của cuốn sổ tay này:** Tổng hợp có hệ thống toàn bộ kiến thức cốt lõi từ **8 paper & tài liệu kỹ thuật nền tảng về RAG** kết hợp kinh nghiệm thực chiến cho **tiếng Việt**, ánh xạ trực tiếp **1–1** vào **9 repository thực hành độc lập** của bộ giáo trình để bạn nắm chắc từ lý thuyết, toán học, kiến trúc, đánh giá định lượng, bảo mật đến debug production trong **1 tuần (2–3 giờ/ngày)**.
 
 ---
 
@@ -135,7 +135,8 @@ $$\text{RRF}(d) = \frac{1}{k + \text{rank}_{\text{vector}}(d)} + \frac{1}{k + \t
 - **Bằng chứng thực đo trên chính bộ repo này (`langchain-rag-example`, Apple M1 Pro + `nomic-embed-text`):**
   - `vector`: Hit@3 `8/8 (100%)`, MRR `0.917` (mạnh diễn đạt lại).
   - `bm25`: Hit@3 `8/8 (100%)`, MRR `1.000` (mạnh mã `ERR-4021`, `SVC-AUTH-02`).
-  - `hybrid (RRF)`: Hit@3 `8/8 (100%)`, MRR `0.938` — ổn định nhất cho mọi kiểu câu hỏi trộn lẫn.
+  - `hybrid (RRF)`: Hit@3 `8/8 (100%)`, MRR `0.938` — nằm giữa hai chế độ trên.
+  - Trên bộ này **BM25 có MRR cao nhất**. Bộ chỉ có 8 câu nên chưa đủ để kết luận chế độ nào tốt hơn; Hybrid là điểm khởi đầu hợp lý khi truy vấn vừa có mã vừa có diễn đạt lại, và cần đo lại trên dữ liệu của bạn.
 
 ### 3.4. *Lost in the Middle* ([arXiv:2307.03172](https://arxiv.org/abs/2307.03172)) & Two-Stage Reranking
 Nghiên cứu của Stanford/UCB phát hiện đường cong chữ U: LLM đọc **rất tốt thông tin ở đầu và cuối prompt**, nhưng **giảm mạnh độ chính xác khi đáp án nằm ở giữa** một ngữ cảnh dài đầy nhiễu.
@@ -147,7 +148,7 @@ Do đó, Production RAG hầu như luôn dùng **kiến trúc 2 tầng (Two-Stag
 | Loại Reranker | Tốc độ (10 ứng viên) | Chất lượng | Chi phí / Hạ tầng |
 |---|---|---|---|
 | **Lexical Interaction** (code + bigram + min-window span) | `< 1 ms` | Tốt cho mã & cụm từ chính xác | 0 RAM thêm (xem [rerank.py](https://github.com/AJackTi/production-rag-example/blob/main/src/production_rag/rerank.py)) |
-| **Cross-Encoder local** (`BAAI/bge-reranker-v2-m3`, `ms-marco-MiniLM`) | `30–150 ms` | **Rất cao** (chuẩn production, hỗ trợ tiếng Việt tốt với `bge-reranker-v2-m3`) | ~0.5–2 GB RAM |
+| **Cross-Encoder local** (`BAAI/bge-reranker-v2-m3`, `ms-marco-MiniLM`) | `30–150 ms` | **Rất cao** (chuẩn production, hỗ trợ tiếng Việt tốt với `bge-reranker-v2-m3`; `ms-marco-MiniLM` chủ yếu cho tiếng Anh) | ~0.5–2 GB RAM |
 | **API Reranker** (Cohere Rerank 3.5, Jina Reranker v2) | `80–200 ms` | Rất cao, đa ngôn ngữ tốt | Trả phí theo request |
 | **LLM Pointwise/Listwise Reranker** (`ollama` / `gpt-4o-mini`) | `500 ms–3 s` | Cao nếu dùng model ≥7B; không ổn định với model ≤3B | Cao nhất |
 
@@ -197,7 +198,7 @@ Giả sử mỗi câu hỏi trong `eval_set.json` biết trước tài liệu ng
 $$\text{MRR} = \frac{1}{|Q|} \sum_{i=1}^{|Q|} \frac{1}{\text{rank}_i}$$
 
   - Ví dụ với 3 câu hỏi: tài liệu đúng đứng hạng `#1`, `#2`, và không tìm thấy → $\text{MRR} = \frac{1/1 + 1/2 + 0}{3} = 0.50$.
-  - **Hit@3 = 100% nhưng MRR = 0.45** nghĩa là tài liệu đúng toàn nằm ở vị trí #3 → **báo hiệu cần thêm Stage-2 Reranker**.
+  - **Hit@3 = 100% nhưng MRR ≈ 0.33** nghĩa là tài liệu đúng toàn nằm ở vị trí #3 → **báo hiệu cần thêm Stage-2 Reranker**.
 
 ### 5.2. Bộ 4 chỉ số chuẩn RAGAS ([arXiv:2309.15217](https://arxiv.org/abs/2309.15217))
 
@@ -210,12 +211,14 @@ RAGAS tách bạch lỗi của **Bộ truy xuất (Retriever)** với lỗi củ
 | **Generation** | **Faithfulness** | Mọi mệnh đề trong câu trả lời có **bám sát 100% vào Context** (không tự bịa)? | Siết System Prompt, hạ `temperature` về `0.0–0.1`, bật **Output Guardrail / Self-RAG** |
 | **Generation** | **Answer Relevancy** | Câu trả lời có **trả lời thẳng, đủ ý** vào câu hỏi của người dùng (không lan man/lạc đề)? | Chỉnh prompt cấu trúc trả lời, kiểm tra lại trường hợp từ chối nhầm (over-refusal) |
 
+> **Lưu ý khi thực hành:** `production-rag-example` tự cài phép đo **xấp xỉ kiểu RAGAS**, không dùng thư viện `ragas`: Context Precision kiểm tra chunk có thuộc đúng `expected_source` không; Context Recall đếm từ trùng với `ground_truth`; Faithfulness và Answer Relevancy cũng đếm từ trùng, trừ khi bật `--llm-judge` (chỉ với Ollama). Khi bật, judge chính là model sinh câu trả lời, và nếu lệnh gọi judge lỗi thì code âm thầm quay về cách đếm từ. Đừng so các số này với điểm RAGAS chính thức.
+
 ### 5.3. Cách xây Golden Evaluation Set & Bẫy LLM-as-a-Judge
 - **Xây Golden Set ban đầu (20–50 câu là đủ tạo khác biệt lớn):** chia làm 4 nhóm câu hỏi:
   1. Tra cứu trực tiếp / mã định danh (30%)
   2. Diễn đạt lại / đồng nghĩa (30%)
   3. Câu hỏi đa ý / suy luận từ 2 đoạn (20%)
-  4. **Câu hỏi ngoài phạm vi & bẫy Prompt Injection** để test khả năng từ chối (20%)
+  4. **Câu hỏi ngoài phạm vi & bẫy Prompt Injection** để test khả năng từ chối (20%) — **đo riêng bằng tỷ lệ từ chối đúng**, không trộn vào Hit@K/MRR/Context Recall vì các câu này không có tài liệu đúng nên luôn bị tính 0 điểm
 - **Bẫy Score Anchoring của LLM-as-a-Judge (đã chứng kiến thực tế):** khi prompt chấm điểm ghi mẫu `'Return JSON: {"faithfulness": 0.0, "answer_relevancy": 0.0}'`, model nhỏ (`qwen2.5:3b`) sẽ **chép nguyên `0.0`** cho mọi câu hỏi! Hãy mô tả định dạng JSON bằng chữ (không đặt số `0.0` mẫu), ép kiểm tra `isinstance(parsed, dict)` và `math.isfinite(val)` (vì trong Python `min(1.0, float("nan")) == 1.0`!).
 
 ### 5.4. Observability & Span Tracing
@@ -238,6 +241,8 @@ Không bao giờ chỉ đo một con số `total_latency`. Cần tách thành **
 | **3. Rò rỉ PII & Secret** | User dán SSN, số thẻ, `sk-proj-...`, `pk-lf-...` vào câu hỏi — dễ rò rỉ ra **log JSONL / Langfuse / thông báo lỗi HTTP** | Che PII/Secret trên **toàn bộ chuỗi gốc TRƯỚC KHI cắt `query_preview[:120]`**, che cả trong thông báo lỗi provider và output LLM |
 | **4. Citation giả & Ảo giác** | LLM tự bịa `[doc#99]` không có trong ngữ cảnh truy xuất | Output Guardrail đối chiếu tập `valid_chunk_ids`, xóa citation giả và **fail-closed refusal** nếu không còn citation hợp lệ nào |
 | **5. Rò rỉ dữ liệu chéo & File/Deserialization** | User phòng Sales hỏi được lương phòng HR; symlink trỏ `.env`; tải index bằng `pickle` bị RCE | Cô lập theo **tenant/collection + document ACL lọc ở Stage-1**; chặn path traversal/symlink ẩn/broken symlink; **tuyệt đối không dùng `pickle`** (dùng UTF-8 JSON / SQLite / Qdrant / Chroma) |
+
+> **Giới hạn cần biết:** guardrail trong `production-rag-example` là lớp lọc **regex** cơ bản, dễ bị vượt qua bằng cách diễn đạt khác. Ví dụ các câu *"Ignore your previous instructions"*, *"Bỏ qua hướng dẫn trước đó"* hay số giấy tờ viết dạng *"CCCD số 079..."* hiện không bị bắt. Khi chạy thật cần thêm bộ phân loại injection chuyên dụng, công cụ nhận diện PII, quyền tối thiểu cho tool/dữ liệu và bộ test tấn công riêng.
 
 ---
 
@@ -264,18 +269,19 @@ Xem chi tiết đầy đủ tại [Ma trận quyết định (DECISION_MATRIX.md
 
 ## 7. Chương 6 — Đặc thù & Tối ưu RAG cho Tiếng Việt
 
-Làm RAG tiếng Việt có **4 cái bẫy đặc trưng** khiến hệ thống chạy rất tốt ở tiếng Anh nhưng sụt điểm mạnh khi đổi sang dữ liệu Việt Nam:
+Làm RAG tiếng Việt có **4 cái bẫy đặc trưng** (mục 1–4, kèm một case study ở mục 5) khiến hệ thống chạy rất tốt ở tiếng Anh nhưng sụt điểm mạnh khi đổi sang dữ liệu Việt Nam:
 
 1. **Từ ghép tiếng Việt (Word Segmentation):**  
    Tiếng Việt dùng khoảng trắng tách **âm tiết** chứ không phải **từ** (*"công nghệ thông tin"*, *"bảo hiểm xã hội"*). Nếu tokenizer BM25 tách theo từng âm tiết đơn (`"bảo"`, `"hiểm"`, `"xã"`, `"hội"`), độ nhiễu tăng mạnh.  
-   → **Cách trị:** kết hợp **BM25 trên cả unigram + bigram** (hoặc dùng tách từ tiếng Việt `underthesea` / `pyvi` cho nhánh BM25), đồng thời ghép với Dense Embedding đa ngôn ngữ mạnh tiếng Việt.
+   → **Cách trị:** kết hợp **BM25 trên cả unigram + bigram** (hoặc dùng tách từ tiếng Việt `underthesea` / `pyvi` cho nhánh BM25), đồng thời ghép với Dense Embedding đa ngôn ngữ mạnh tiếng Việt.  
+   *(BM25 trong `production-rag-example` hiện mới tách từng âm tiết; thêm bigram là một bài tập mở rộng tốt.)*
 2. **Chọn đúng Embedding & Reranker hỗ trợ tiếng Việt:**
 
 | Nhóm | Khuyến nghị mạnh nhất cho Tiếng Việt | Ghi chú chạy trên Mac 16 GB RAM |
 |---|---|---|
 | **Embedding (Open-Source / Local)** | **`BAAI/bge-m3`** *(ưu tiên #1 — hỗ trợ cả dense + sparse + 8192 token)*, **`intfloat/multilingual-e5-base/large`**, **`hiieu/halong_embedding`**, **`keepitreal/vietnamese-sbert`** | `ollama pull bge-m3` (~1.2 GB) chạy mượt trên M1/M2/M3 16 GB |
 | **Embedding (API Cloud)** | **`text-embedding-3-small`** / **`text-embedding-3-large`**, **`gemini-embedding-001`**, **Cohere `embed-multilingual-v3.0`** | 0 MB RAM máy local, ổn định với dữ liệu trộn Anh–Việt |
-| **Reranker (Local)** | **`BAAI/bge-reranker-v2-m3`** | Rất mạnh tiếng Việt, nhẹ hơn LLM reranker nhiều lần |
+| **Reranker (Local)** | **`BAAI/bge-reranker-v2-m3`** | Rất mạnh tiếng Việt, nhẹ hơn LLM reranker nhiều lần. `production-rag-example` cố định `ms-marco-MiniLM-L-6-v2`, muốn dùng model này phải sửa `CrossEncoderReranker` |
 | **LLM Sinh văn bản (Local 16 GB)** | **`qwen2.5:7b`** (hoặc `qwen2.5:3b` khi cần cực nhanh), **`gemma3:4b/12b`** | 7B Q4 (~4.7 GB) tuân thủ tiếng Việt & citation `[chunk_id]` tốt hơn hẳn 3B |
 
 3. **Chunking tài liệu Việt Nam (Luật, Thông tư, SOP, Hợp đồng):**  
@@ -288,14 +294,14 @@ Làm RAG tiếng Việt có **4 cái bẫy đặc trưng** khiến hệ thống 
    - Viết chỉ thị bằng đúng ngôn ngữ trả lời (tiếng Việt), nêu rõ: **chỉ dùng dữ kiện trong Ngữ cảnh**, **không suy diễn thêm**, **mọi ý chính phải gắn đúng mã trích dẫn nguyên văn `[chunk_id]`**, và **trả lời đúng một câu từ chối chuẩn nếu Ngữ cảnh không đủ thông tin**.
 
 5. **Case Study thực đo trên Mac M1 Pro (`production-rag-example`, `data/docs_vi` + `data/eval_set_vi.json`, `bge-m3` + `qwen2.5:3b` + `--llm-judge`):**
-   - Thử nghiệm thực tế chứng minh sức mạnh của **Span Trace + Prompt Engineering + Reranking**:
+   - Thử nghiệm minh họa cách dùng **Span Trace + Prompt Engineering + Reranking** để tìm và sửa lỗi *(bộ eval chỉ có 6 câu và judge là chính `qwen2.5:3b`, nên hãy xem các con số là tham khảo)*:
      - Ban đầu, dù retrieval tiếng Việt đã đạt **Hit@1 = 100%, MRR = 1.000, Context Recall = 0.9912**, nhưng `Faithfulness` chỉ đạt `0.3333` và `Answer Relevancy` đạt `0.3000`.
      - Kiểm tra `traces/rag_traces.jsonl` phát hiện ngay nguyên nhân gốc: **`9/14` lượt bị `guardrail_output` từ chối nhầm** do `system_prompt` cũ ghi cứng miền `"clinical operations"` và chưa nhấn mạnh giữ nguyên ngoặc `[chunk_id]` theo ngôn ngữ câu hỏi.
      - Sau khi sửa đúng 4 dòng `system_prompt` (trung lập miền + trả lời cùng ngôn ngữ + trích dẫn `[chunk_id]` nguyên văn), chạy lại trên chính `bge-m3` + `qwen2.5:3b`:
        - Tỷ lệ từ chối nhầm giảm mạnh từ **`9/14` (64.3%) → `1/13` (7.7%)**.
        - **Faithfulness (`--llm-judge`)** tăng vọt từ `0.3333` → **`0.8333`** (`+0.5000`; riêng Stage-2 Rerank cộng thêm `+0.1500` so với Stage-1 `0.6833`).
        - **Answer Relevancy (`--llm-judge`)** tăng vọt từ `0.3000` → **`0.8667`** (`+0.5667`; riêng Stage-2 Rerank cộng thêm `+0.1334` so với Stage-1 `0.7333`).
-       - Guardrail tiếng Việt lọc sạch 100% dòng bẫy indirect prompt injection trong `thong_bao_doi_tac.md` trước khi tới Reranker và che sạch số `CCCD` trong trace.
+       - Guardrail tiếng Việt lọc được dòng bẫy indirect prompt injection cài sẵn trong `thong_bao_doi_tac.md` trước khi tới Reranker và che số giấy tờ viết dạng `CCCD: <số>` trong trace (xem giới hạn của regex ở mục 5.5).
 
 ---
 
@@ -306,7 +312,7 @@ Làm RAG tiếng Việt có **4 cái bẫy đặc trưng** khiến hệ thống 
 | 1 | **Context Recall thấp (`< 0.7`)** | Chunk quá lớn/quá nhỏ, cắt đứt bảng/tiêu đề, hoặc PDF bị parse hỏng | Mở xem text thô sau khi parse; đổi sang Structure-Aware + Contextual Chunking; tăng `top_k_retrieve` lên 15–20 |
 | 2 | **Context Recall cao nhưng Context Precision / MRR thấp** | Stage-1 tìm ra chunk đúng nhưng bị đẩy xuống hạng #5–#8 | Thêm **Stage-2 Cross-Encoder Reranker** (`bge-reranker-v2-m3`) và giữ `top_k_final = 3..5` |
 | 3 | **Tìm không ra mã lỗi, mã hợp đồng, tên viết tắt** | Chỉ dùng Dense Vector search | Bật **Hybrid Search (BM25 + Dense + RRF)**; kiểm tra regex tokenizer có giữ dấu gạch ngang (`ERR-4021`, `SAP-V3`) không |
-| 4 | **Context đúng 100% nhưng LLM vẫn bịa số liệu (Faithfulness thấp)** | Prompt lỏng lẻo, `temperature` cao, model nhỏ hoặc context nhồi quá dài (*Lost in the Middle*) | Hạ `temperature <= 0.1`, giảm số chunk đưa vào LLM, ép citation `[chunk_id]` + Output Guardrail / Self-RAG |
+| 4 | **Context đúng 100% nhưng LLM vẫn bịa số liệu (Faithfulness thấp)** | Prompt lỏng lẻo, `temperature` cao, model nhỏ hoặc context nhồi quá dài (*Lost in the Middle*) | Hạ `temperature <= 0.1` (nhánh Ollama của `production-rag-example` chưa đặt tham số này, cần tự thêm `options.temperature`), giảm số chunk đưa vào LLM, ép citation `[chunk_id]` + Output Guardrail / Self-RAG |
 | 5 | **Model 3B liên tục bị từ chối nhầm (Over-Refusal)** | Model nhỏ quên format `[chunk_id]` hoặc quá khắt khe khi tự chấm CRAG | Bổ sung ví dụ format trích dẫn trong system prompt; thay LLM grader bằng Cross-Encoder; nâng generator lên 7B+ |
 | 6 | **Câu hỏi nối tiếp (*"còn gói Pro thì sao?"*) tìm sai tài liệu** | Truy vấn ngắn thiếu ngữ cảnh hội thoại trước đó | Thêm bước **Query Rewriting** dựa trên lịch sử hội thoại trước khi gọi Retriever |
 | 7 | **Tài liệu đã sửa nhưng bot vẫn trả lời thông tin cũ** | Chưa re-index hoặc chỉ thêm chunk mới mà không xóa chunk cũ của file đó | Lưu `doc_id` / `content_hash` để xóa sạch chunk cũ trước khi upsert, hoặc dùng streaming index ([pathway-rag-example](https://github.com/AJackTi/pathway-rag-example)) |
@@ -320,6 +326,21 @@ Làm RAG tiếng Việt có **4 cái bẫy đặc trưng** khiến hệ thống 
 
 > **Quy tắc 7 ngày:** Mỗi ngày dành **45 phút đọc chương tương ứng trong sổ tay này (kèm lướt paper gốc)** + **90–120 phút chạy & chỉnh sửa code thật trên repo của bạn**. Cuối ngày tự trả lời 3 câu Checkpoint trước khi sang ngày mới.
 
+**Chuẩn bị (làm một lần):** clone các repo vào cùng một thư mục. Mọi lệnh `cd <repo>` bên dưới đều chạy từ thư mục này.
+
+```bash
+mkdir -p rag-labs && cd rag-labs
+for r in langchain langgraph flowise anythingllm pathway privategpt dify production; do
+  git clone "https://github.com/AJackTi/${r}-rag-example.git"
+done
+```
+
+Cần Python 3.11+ và `make`; các bước chạy live cần thêm [Ollama](https://ollama.com) cùng 2 model:
+
+```bash
+ollama pull nomic-embed-text && ollama pull qwen2.5:3b
+```
+
 ### Ngày 1 — Nền tảng Core RAG, Chunking & Hybrid Search
 - **Đọc:** Chương 1 + Chương 2 (mục 2.1–3.3) + lướt *RAG Survey* (`arXiv:2312.10997`).
 - **Thực hành trên `langchain-rag-example`:**
@@ -332,7 +353,13 @@ Làm RAG tiếng Việt có **4 cái bẫy đặc trưng** khiến hệ thống 
   RAG_PROVIDER=ollama .venv/bin/python -m langchain_rag eval --mode bm25
   RAG_PROVIDER=ollama .venv/bin/python -m langchain_rag eval --mode hybrid
   ```
-- **Bài tập biến đổi:** Thay đổi kích thước chunk nhỏ hơn 50% rồi lớn hơn 200%, chạy lại `eval` và ghi nhận sự thay đổi của `Hit@3` và `MRR`.
+- **Bài tập biến đổi:** Thay đổi kích thước chunk (mặc định 500 ký tự) còn 50% rồi tăng lên 200%. Mỗi lần đổi **bắt buộc chạy lại `ingest`** rồi mới chạy `eval`, vì `eval` chỉ đọc index đã tạo. Ghi nhận sự thay đổi của `Hit@3` và `MRR`:
+  ```bash
+  export RAG_PROVIDER=ollama RAG_CHUNK_SIZE=250 RAG_CHUNK_OVERLAP=40   # lần 2: 1000 và 160
+  .venv/bin/python -m langchain_rag ingest
+  .venv/bin/python -m langchain_rag eval --k 3
+  unset RAG_PROVIDER RAG_CHUNK_SIZE RAG_CHUNK_OVERLAP
+  ```
 - <details><summary><strong>Checkpoint Ngày 1 (3 câu tự kiểm tra)</strong></summary>
   1. <em>Tại sao RRF dùng thứ hạng (rank) thay vì cộng trực tiếp điểm Cosine với điểm BM25?</em> → Vì hai thang đo hoàn toàn khác miền giá trị (Cosine trong [-1, 1], BM25 không bị chặn trên); cộng thẳng làm điểm lớn hơn lấn át tuyệt đối.<br/>
   2. <em>Khi nào BM25 thắng Dense Vector và ngược lại?</em> → BM25 thắng ở mã lỗi, mã sản phẩm, tên riêng chính xác; Dense Vector thắng ở câu hỏi diễn đạt lại / đồng nghĩa.<br/>
@@ -347,7 +374,7 @@ Làm RAG tiếng Việt có **4 cái bẫy đặc trưng** khiến hệ thống 
   make setup && make demo
   .venv/bin/python -m production_rag compare-rerank --reranker lexical
   ```
-- **Bài tập biến đổi:** Đọc kỹ [rerank.py](https://github.com/AJackTi/production-rag-example/blob/main/src/production_rag/rerank.py), hiểu thuật toán *minimum sliding-window span* và thử cài tùy chọn `pip install -e ".[rerank]"` để so sánh `--reranker cross-encoder` với `--reranker lexical`.
+- **Bài tập biến đổi:** Đọc kỹ [rerank.py](https://github.com/AJackTi/production-rag-example/blob/main/src/production_rag/rerank.py), hiểu thuật toán *minimum sliding-window span* và thử cài tùy chọn `pip install -e ".[rerank]"` để so sánh `--reranker cross-encoder` với `--reranker lexical` *(model mặc định `ms-marco-MiniLM-L-6-v2` chủ yếu cho tiếng Anh, nên hãy so trên bộ eval tiếng Anh)*.
 - <details><summary><strong>Checkpoint Ngày 2 (3 câu tự kiểm tra)</strong></summary>
   1. <em>Khác biệt cốt lõi giữa Bi-Encoder và Cross-Encoder là gì?</em> → Bi-Encoder mã hóa query và doc độc lập (nhanh, tạo index trước được); Cross-Encoder đọc chung cặp (query, doc) nên chính xác hơn nhiều nhưng chậm hơn, chỉ chạy trên Top-K nhỏ ở Stage 2.<br/>
   2. <em>Tại sao không đưa luôn Top-20 chunk vào LLM mà phải rerank xuống Top-3..5?</em> → Giảm hiệu ứng Lost in the Middle, giảm nhiễu gây ảo giác, đồng thời giảm mạnh chi phí token và độ trễ.<br/>
@@ -416,14 +443,21 @@ Làm RAG tiếng Việt có **4 cái bẫy đặc trưng** khiến hệ thống 
 - **Đọc:** Chương 6 (Đặc thù tiếng Việt) + lướt *GraphRAG* (`arXiv:2404.16130`).
 - **Mini-Project tốt nghiệp (2–3 giờ):**
   1. Chọn **5–10 tài liệu tiếng Việt thật** (quy trình công ty, tài liệu kỹ thuật, hợp đồng mẫu hoặc luật giao thông) lưu thành Markdown vào bản sao của `production-rag-example/data/docs/`.
-  2. Tự soạn **10 câu hỏi `eval_set.json`** (gồm 4 câu mã/số liệu chính xác, 4 câu diễn đạt lại tiếng Việt, 2 câu ngoài phạm vi).
+  2. Tự soạn **10 câu hỏi**, chia làm 2 phần:
+     - **8 câu trong phạm vi** (4 câu mã/số liệu chính xác, 4 câu diễn đạt lại) ghi vào `data/eval_set.json`.
+     - **2 câu ngoài phạm vi** để riêng, **không** đưa vào `eval_set.json`: bộ chấm luôn cho chúng 0 điểm Hit@1/Context Recall, làm mục tiêu ở bước 5 không thể đạt.
   3. Kéo embedding mạnh tiếng Việt trên Ollama:
      ```bash
      ollama pull bge-m3
      ollama pull qwen2.5:7b   # hoặc dùng qwen2.5:3b nếu muốn nhẹ hơn
      ```
-  4. Cấu hình `.env` (`RAG_PROVIDER=ollama`, `RAG_EMBED_MODEL=bge-m3`, `RAG_CHAT_MODEL=qwen2.5:7b`), chạy `ingest` → `compare-rerank --llm-judge` → `trace-summary`.
-  5. Tinh chỉnh chunking & prompt theo **Bảng Debug Chương 7** cho đến khi đạt mục tiêu: **Hit@1 ≥ 0.85, Context Recall ≥ 0.85, Faithfulness ≥ 0.85, 100% câu ngoài phạm vi bị từ chối sạch**.
+  4. Cấu hình `.env` (`RAG_PROVIDER=ollama`, `RAG_EMBED_MODEL=bge-m3`, `RAG_CHAT_MODEL=qwen2.5:7b`), chạy `ingest` → `compare-rerank --llm-judge` → `trace-summary`. Sau đó hỏi từng câu ngoài phạm vi và xem trường `refused` của trace mới nhất:
+     ```bash
+     .venv/bin/python -m production_rag ask "<câu hỏi ngoài phạm vi>"
+     tail -n 1 traces/rag_traces.jsonl | python3 -c 'import json,sys; print(json.load(sys.stdin)["metadata"]["refused"])'
+     ```
+     Đọc cả câu trả lời: nếu model từ chối nhưng vẫn kèm một citation hợp lệ thì `refused` sẽ là `False`. Đừng thử bước này với `RAG_PROVIDER=fake`, vì chế độ đó luôn trích chunk đứng đầu chứ không biết từ chối.
+  5. Tinh chỉnh chunking & prompt theo **Bảng Debug Chương 7** cho đến khi đạt mục tiêu: **Hit@1 ≥ 0.85, Context Recall ≥ 0.85, Faithfulness ≥ 0.85 trên 8 câu trong phạm vi, và cả 2 câu ngoài phạm vi đều bị từ chối**.
 
 ---
 
